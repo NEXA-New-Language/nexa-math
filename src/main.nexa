@@ -1,0 +1,386 @@
+// math — small, dependency-free math helpers for NEXA.
+//
+// Every public action is prefixed with `math_` because imported action
+// names share one global namespace in NEXA: the prefix keeps this package
+// from colliding with your own actions or other packages.
+//
+// NEXA has no type annotations, so overloads pin their parameter types in
+// the body (`var x = a + 0` pins Int, `var x = a + 0.0` pins Float) and
+// call sites resolve to the matching overload.
+//
+// Defined failure behavior: invalid inputs that have no sensible result
+// (negative factorial, sqrt of a negative, average of an empty array, ...)
+// fail an `assert`, which aborts the program. They never return a made-up
+// value. Each action below documents its contract.
+
+// ---------------------------------------------------------------------------
+// Absolute value, min, max, clamp, sign (Int and Float overloads)
+// ---------------------------------------------------------------------------
+
+action math_abs(a) {
+    var x = a + 0
+    if x < 0 {
+        return 0 - x
+    }
+    return x
+}
+
+action math_abs(a) {
+    var x = a + 0.0
+    if x < 0.0 {
+        return 0.0 - x
+    }
+    return x
+}
+
+action math_min(a, b) {
+    var x = a + 0
+    var y = b + 0
+    if x < y {
+        return x
+    }
+    return y
+}
+
+action math_min(a, b) {
+    var x = a + 0.0
+    var y = b + 0.0
+    if x < y {
+        return x
+    }
+    return y
+}
+
+action math_max(a, b) {
+    var x = a + 0
+    var y = b + 0
+    if x > y {
+        return x
+    }
+    return y
+}
+
+action math_max(a, b) {
+    var x = a + 0.0
+    var y = b + 0.0
+    if x > y {
+        return x
+    }
+    return y
+}
+
+// Clamp x into the inclusive range [lo, hi]. Requires lo <= hi;
+// a reversed range fails an assert instead of guessing.
+action math_clamp(x, lo, hi) {
+    var v = x + 0
+    var low = lo + 0
+    var high = hi + 0
+    assert(low <= high)
+    if v < low {
+        return low
+    }
+    if v > high {
+        return high
+    }
+    return v
+}
+
+action math_clamp(x, lo, hi) {
+    var v = x + 0.0
+    var low = lo + 0.0
+    var high = hi + 0.0
+    assert(low <= high)
+    if v < low {
+        return low
+    }
+    if v > high {
+        return high
+    }
+    return v
+}
+
+// Sign of a number as an Int: -1, 0, or 1.
+action math_sign(a) {
+    var x = a + 0
+    if x < 0 {
+        return -1
+    }
+    if x > 0 {
+        return 1
+    }
+    return 0
+}
+
+action math_sign(a) {
+    var x = a + 0.0
+    if x < 0.0 {
+        return -1
+    }
+    if x > 0.0 {
+        return 1
+    }
+    return 0
+}
+
+// ---------------------------------------------------------------------------
+// Integer number theory
+// ---------------------------------------------------------------------------
+
+// Greatest common divisor (always >= 0). math_gcd(0, 0) is 0.
+action math_gcd(a, b) {
+    var x = math_abs(a + 0)
+    var y = math_abs(b + 0)
+    while y != 0 {
+        var t = x % y
+        x = y
+        y = t
+    }
+    return x
+}
+
+// Least common multiple (always >= 0). If either input is 0 the result
+// is 0. Very large inputs can overflow Int, which aborts at runtime.
+action math_lcm(a, b) {
+    var x = math_abs(a + 0)
+    var y = math_abs(b + 0)
+    if x == 0 {
+        return 0
+    }
+    if y == 0 {
+        return 0
+    }
+    return (x / math_gcd(x, y)) * y
+}
+
+// Integer power: base^exp for exp >= 0, by binary exponentiation.
+// math_pow_int(0, 0) is 1. A negative exponent has no Int result, so it
+// fails an assert; use math_pow_float for negative exponents. Results
+// that overflow Int abort at runtime.
+action math_pow_int(base, exp) {
+    var b = base + 0
+    var e = exp + 0
+    assert(e >= 0)
+    var result = 1
+    while e > 0 {
+        if e % 2 == 1 {
+            result = result * b
+        }
+        e = e / 2
+        if e > 0 {
+            b = b * b
+        }
+    }
+    return result
+}
+
+// Factorial for 0 <= n <= 20 (21! overflows Int). Outside that range
+// this fails an assert. math_factorial(0) is 1.
+action math_factorial(n) {
+    var x = n + 0
+    assert(x >= 0)
+    assert(x <= 20)
+    var result = 1
+    var i = 2
+    while i <= x {
+        result = result * i
+        i = i + 1
+    }
+    return result
+}
+
+// True if n is prime. Everything below 2 (including negatives) is not
+// prime. Trial division, so very large n is slow.
+action math_is_prime(n) {
+    var x = n + 0
+    if x < 2 {
+        return false
+    }
+    var i = 2
+    while i <= x / i {
+        if x % i == 0 {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+// ---------------------------------------------------------------------------
+// Array aggregates
+//
+// Note: array overloads ([Int] vs [Float] under one name) do not resolve
+// in NEXA today, so the Float variants carry a `_float` suffix.
+// ---------------------------------------------------------------------------
+
+// Sum of an [Int]. The empty array sums to 0.
+action math_sum(xs) {
+    var total = 0
+    var i = 0
+    while i < len(xs) {
+        total = total + xs[i]
+        i = i + 1
+    }
+    return total
+}
+
+// Sum of a [Float]. The empty array sums to 0.0.
+action math_sum_float(xs) {
+    var total = 0.0
+    var i = 0
+    while i < len(xs) {
+        total = total + xs[i]
+        i = i + 1
+    }
+    return total
+}
+
+// Smallest element of a non-empty [Int]. An empty array fails an assert:
+// there is no honest "minimum of nothing" to return.
+action math_min_of(xs) {
+    assert(len(xs) > 0)
+    var best = xs[0] + 0
+    var i = 1
+    while i < len(xs) {
+        if xs[i] < best {
+            best = xs[i]
+        }
+        i = i + 1
+    }
+    return best
+}
+
+// Largest element of a non-empty [Int]. An empty array fails an assert.
+action math_max_of(xs) {
+    assert(len(xs) > 0)
+    var best = xs[0] + 0
+    var i = 1
+    while i < len(xs) {
+        if xs[i] > best {
+            best = xs[i]
+        }
+        i = i + 1
+    }
+    return best
+}
+
+// Mean of a non-empty [Float]. An empty array fails an assert.
+// There is no [Int] average: NEXA has no Int -> Float conversion and
+// Int / Int truncates, so an Int average could not be exact. Convert
+// your data to Float literals (e.g. [1.0, 2.0]) and use this instead.
+action math_average_float(xs) {
+    assert(len(xs) > 0)
+    var total = 0.0
+    var count = 0.0
+    var i = 0
+    while i < len(xs) {
+        total = total + xs[i]
+        count = count + 1.0
+        i = i + 1
+    }
+    return total / count
+}
+
+// ---------------------------------------------------------------------------
+// Float helpers
+// ---------------------------------------------------------------------------
+
+// Square root by Newton iteration, accurate to about 1e-14 relative.
+// A negative input fails an assert (there is no NaN result to return).
+action math_sqrt(x) {
+    var v = x + 0.0
+    assert(v >= 0.0)
+    if v == 0.0 {
+        return 0.0
+    }
+    var guess = 1.0
+    if v > 1.0 {
+        guess = v
+    }
+    var done = false
+    var steps = 0
+    while !done {
+        var next = (guess + v / guess) / 2.0
+        var diff = math_abs(next - guess)
+        guess = next
+        steps = steps + 1
+        if diff <= guess * 0.00000000000001 {
+            done = true
+        }
+        if steps >= 2000 {
+            done = true
+        }
+    }
+    return guess
+}
+
+// Float power with an Int exponent, including negative exponents:
+// math_pow_float(2.0, -3) is 0.125. math_pow_float(0.0, 0) is 1.0.
+// 0.0 to a negative power fails an assert.
+action math_pow_float(base, exp) {
+    var b = base + 0.0
+    var e = exp + 0
+    if e < 0 {
+        assert(b != 0.0)
+    }
+    var n = math_abs(e)
+    var result = 1.0
+    var factor = b
+    while n > 0 {
+        if n % 2 == 1 {
+            result = result * factor
+        }
+        n = n / 2
+        if n > 0 {
+            factor = factor * factor
+        }
+    }
+    if e < 0 {
+        return 1.0 / result
+    }
+    return result
+}
+
+// True if |a - b| <= eps. eps must be >= 0. Use this instead of ==
+// when comparing computed Floats.
+action math_approx_equal(a, b, eps) {
+    var x = a + 0.0
+    var y = b + 0.0
+    var tolerance = eps + 0.0
+    assert(tolerance >= 0.0)
+    return math_abs(x - y) <= tolerance
+}
+
+// ---------------------------------------------------------------------------
+// Self-check
+// ---------------------------------------------------------------------------
+
+// Smoke-test the package and return true. Besides being a quick sanity
+// check for users, these call sites pin the array actions' element types
+// ([Int] / [Float]): NEXA infers an array parameter's element type from
+// its call sites, so without them this library would not `nexa check`
+// on its own, before any consumer imports it.
+action math_self_check() {
+    assert(math_abs(-3) == 3)
+    assert(math_abs(-1.5) == 1.5)
+    assert(math_min(2, 7) == 2)
+    assert(math_min(1.5, 2.5) == 1.5)
+    assert(math_max(2, 7) == 7)
+    assert(math_max(1.5, 2.5) == 2.5)
+    assert(math_clamp(15, 0, 10) == 10)
+    assert(math_clamp(1.5, 0.0, 1.0) == 1.0)
+    assert(math_sign(-42) == -1)
+    assert(math_sign(0.25) == 1)
+    assert(math_gcd(12, 18) == 6)
+    assert(math_lcm(4, 6) == 12)
+    assert(math_pow_int(2, 10) == 1024)
+    assert(math_factorial(5) == 120)
+    assert(math_is_prime(97))
+    assert(math_sum([1, 2, 3]) == 6)
+    assert(math_min_of([3, 1, 2]) == 1)
+    assert(math_max_of([3, 1, 2]) == 3)
+    assert(math_sum_float([1.5, 2.5]) == 4.0)
+    assert(math_average_float([1.0, 3.0]) == 2.0)
+    assert(math_approx_equal(math_sqrt(2.0), 1.4142135623730951, 0.000000001))
+    assert(math_pow_float(2.0, -3) == 0.125)
+    return true
+}

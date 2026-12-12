@@ -1,0 +1,18 @@
+[project]
+name = "math"
+version = "0.1.0"
+description = "Small, dependency-free math helpers for NEXA: abs/min/max/clamp, gcd/lcm, powers, primes, array aggregates, and Float sqrt."
+authors = []
+
+[language]
+version = "1.1"
+
+[build]
+entry = "src/main.nexa"
+target = "native"
+optimization = "release"
+output = "build"
+
+[dependencies]
+
+[dev-dependencies]
